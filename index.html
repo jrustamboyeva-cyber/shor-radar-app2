@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SHO‘R RADAR</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+<style>
+:root{--g:#173D32;--g2:#245B46;--iv:#F7F5EE;--bg:#E9E3D5;--br:#92704E;--am:#D9A441;--rd:#C75C50}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Manrope,system-ui,sans-serif;background:var(--iv);color:var(--g)}
+button,input,select{font:inherit}
+.btn{background:var(--g);color:#fff;border:0;padding:10px 16px;border-radius:10px;cursor:pointer}
+.btn.alt{background:var(--bg);color:var(--g)}.btn.red{background:var(--rd)}.btn:disabled{opacity:.5}
+input,select{width:100%;padding:10px;border:1px solid #cfc8b6;border-radius:10px;background:#fff;margin:4px 0 10px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px #0001}
+.auth{max-width:380px;margin:6vh auto;padding:0 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--g);color:#fff;gap:8px}
+header select{width:auto;margin:0}
+.stats{display:flex;gap:12px;padding:12px 16px;flex-wrap:wrap}.stats .card{flex:1;min-width:140px}
+.stats b{font-size:1.6rem;display:block}
+.main{display:grid;grid-template-columns:1fr 340px;gap:12px;padding:0 16px 16px}
+#map{height:62vh;min-height:340px;border-radius:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bg)}
+.small{font-size:.85rem;color:var(--g2)}.note{background:#fbf1d9;border-left:4px solid var(--am);padding:8px 10px;border-radius:8px;font-size:.85rem}
+.err{color:var(--rd);font-size:.9rem}
+@media(max-width:800px){.main{grid-template-columns:1fr}}
+</style></head><body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== SOZLAMA: faqat shu ikki qatorni to'ldiring ======
+const SUPABASE_URL = "https://gdttatwelerwnzuldikq.supabase.co";
+// Kalit birinchi ochilganda so'raladi (faqat Publishable key, Secret key EMAS!)
+const SUPABASE_KEY = "sb_publishable_MBbyAaFAU86cpAQaMHrZwg__WjkUav2";
+// ========================================================
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const D = {
+uz:{tag:"Yerni anglang. Hosilni asrang.",login:"Kirish",register:"Ro‘yxatdan o‘tish",email:"Email",pass:"Parol (kamida 8 belgi)",name:"To‘liq ism",role:"Rol",farmer:"Fermer",org:"Tashkilot",logout:"Chiqish",fields:"Maydonlarim",total:"Jami maydon",cnt:"Maydonlar soni",ha:"ga",save:"Saqlash",cancel:"Bekor qilish",fname:"Maydon nomi",crop:"Ekin turi",region:"Hudud",del:"O‘chirish",edit:"Nomini o‘zgartirish",sure:"Rostdan o‘chirasizmi?",hint:"Xaritadagi ko‘pburchak asbobi bilan maydon chegarasini chizing.",empty:"Hali maydon yo‘q. Xaritada birinchi maydonni chizing.",ndvi:"Sun’iy yo‘ldosh (NDVI) tahlili ulanmagan. Hozircha ma’lumot mavjud emas. NDVI sho‘rlanishni o‘lchamaydi, faqat o‘simlik holatini ko‘rsatadi.",limit:"FREE rejada faqat 1 ta maydon saqlash mumkin.",mail:"Emailingizni tasdiqlash xati yuborildi (kerak bo‘lsa).",noacc:"Hisobingiz yo‘qmi?",hasacc:"Hisobingiz bormi?",hello:"Salom",area:"Maydon",bad:"Xatolik",need:"Maydon nomi va chegarasi kerak.",loading:"Yuklanmoqda..."},
+kk:{tag:"Jerdi ańlań. Hosıldı saqlań.",login:"Kiriw",register:"Dizimnen ótiw",email:"Email",pass:"Parol (keminde 8 belgi)",name:"Tolıq atı-jóni",role:"Rol",farmer:"Fermer",org:"Shólkem",logout:"Shıǵıw",fields:"Maydanlarım",total:"Jámi maydan",cnt:"Maydanlar sanı",ha:"ga",save:"Saqlaw",cancel:"Biykarlaw",fname:"Maydan atı",crop:"Egin túri",region:"Aymaq",del:"Óshiriw",edit:"Atın ózgertiw",sure:"Rastan óshiresizbe?",hint:"Kartada kópmúyeshlik quralı menen maydan shegarasın sızıń.",empty:"Ele maydan joq. Kartada birinshi maydandı sızıń.",ndvi:"Joldas (NDVI) analizi ulanbaǵan. Házirshe maǵlıwmat joq. NDVI shorlanıwdı ólshemeydi, tek ósimlik jaǵdayın kórsetedi.",limit:"FREE rejede tek 1 maydan saqlaw múmkin.",mail:"Emailińizge tastıyıqlaw xatı jiberildi (kerek bolsa).",noacc:"Akkauntıńız joqpa?",hasacc:"Akkauntıńız bar ma?",hello:"Assalawma áleykum",area:"Maydan",bad:"Qátelik",need:"Maydan atı hám shegarası kerek.",loading:"Júklenbekte..."},
+ru:{tag:"Узнайте землю. Сберегите урожай.",login:"Войти",register:"Регистрация",email:"Email",pass:"Пароль (минимум 8 символов)",name:"Полное имя",role:"Роль",farmer:"Фермер",org:"Организация",logout:"Выйти",fields:"Мои поля",total:"Общая площадь",cnt:"Количество полей",ha:"га",save:"Сохранить",cancel:"Отмена",fname:"Название поля",crop:"Культура",region:"Регион",del:"Удалить",edit:"Переименовать",sure:"Точно удалить?",hint:"Нарисуйте границу поля инструментом многоугольника на карте.",empty:"Полей пока нет. Нарисуйте первое поле на карте.",ndvi:"Спутниковый анализ (NDVI) не подключён. Данных пока нет. NDVI не измеряет засоление, а показывает состояние растительности.",limit:"На тарифе FREE можно сохранить только 1 поле.",mail:"Письмо для подтверждения email отправлено (если требуется).",noacc:"Нет аккаунта?",hasacc:"Уже есть аккаунт?",hello:"Здравствуйте",area:"Площадь",bad:"Ошибка",need:"Нужны название и граница поля.",loading:"Загрузка..."}
+};
+let lang = localStorage.getItem("lang") || "uz", user=null, profile=null, fields=[], map=null, drawn=null, shown={}, mode="login", msg="";
+const t=k=>(D[lang]||D.uz)[k]||k;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const LOGO='<svg width="34" height="34" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#D9A441" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M20 20 L33 9" stroke="#D9A441" stroke-width="3" stroke-linecap="round"/><path d="M8 28h24M10 23h20" stroke="#92704E" stroke-width="3" stroke-linecap="round"/></svg>';
+
+function langSel(){return `<select id="lang">${["uz","kk","ru"].map(l=>`<option value="${l}" ${l===lang?"selected":""}>${{uz:"O‘zbekcha",kk:"Qaraqalpaqsha",ru:"Русский"}[l]}</option>`).join("")}</select>`}
+async function setLang(l){lang=l;localStorage.setItem("lang",l);if(user)await sb.from("profiles").update({language:l}).eq("id",user.id);render()}
+
+function renderAuth(){
+ $("app").innerHTML=`<div class="auth"><div style="display:flex;justify-content:space-between;align-items:center"><div class="logo" style="color:var(--g)">${LOGO.replace('#fff','#245B46')}SHO‘R RADAR</div>${langSel()}</div>
+ <p class="small">${t("tag")}</p><div class="card"><h3 style="margin-top:0">${t(mode)}</h3>
+ ${mode==="register"?`<label>${t("name")}<input id="fn" maxlength="120"></label><label>${t("role")}<select id="rl"><option value="farmer">${t("farmer")}</option><option value="organization">${t("org")}</option></select></label>`:""}
+ <label>${t("email")}<input id="em" type="email" autocomplete="email"></label>
+ <label>${t("pass")}<input id="pw" type="password" minlength="8" autocomplete="${mode==="login"?"current-password":"new-password"}"></label>
+ <div class="err" id="er">${esc(msg)}</div><button class="btn" id="go" style="width:100%">${t(mode)}</button>
+ <p class="small" style="text-align:center">${t(mode==="login"?"noacc":"hasacc")} <a href="#" id="sw">${t(mode==="login"?"register":"login")}</a></p></div></div>`;
+ $("lang").onchange=e=>setLang(e.target.value);
+ $("sw").onclick=e=>{e.preventDefault();mode=mode==="login"?"register":"login";msg="";renderAuth()};
+ $("go").onclick=async()=>{
+  const email=$("em").value.trim(),password=$("pw").value;
+  if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8){$("er").textContent=t("bad")+": email / "+t("pass");return}
+  $("go").disabled=true;
+  let r;
+  if(mode==="login")r=await sb.auth.signInWithPassword({email,password});
+  else r=await sb.auth.signUp({email,password,options:{data:{full_name:$("fn").value.trim().slice(0,120),role:$("rl").value,language:lang}}});
+  $("go").disabled=false;
+  if(r.error){$("er").textContent=r.error.message;return}
+  if(mode==="register"&&!r.data.session){msg=t("mail");mode="login";renderAuth();return}
+ };
+}
+
+async function loadAll(){
+ const p=await sb.from("profiles").select("*").eq("id",user.id).single();profile=p.data;
+ if(profile&&profile.language&&!localStorage.getItem("lang")){lang=profile.language}
+ const f=await sb.from("fields").select("*").order("created_at",{ascending:false});
+ fields=f.data||[];
+}
+function renderApp(){
+ const tot=fields.reduce((s,f)=>s+Number(f.area_ha),0);
+ $("app").innerHTML=`<header><div class="logo">${LOGO}SHO‘R RADAR</div><div style="display:flex;gap:8px;align-items:center">${langSel()}<button class="btn alt" id="lo">${t("logout")}</button></div></header>
+ <div class="stats"><div class="card"><span class="small">${t("hello")}, ${esc(profile?.full_name||user.email)}</span></div>
+ <div class="card"><span class="small">${t("cnt")}</span><b>${fields.length}</b></div>
+ <div class="card"><span class="small">${t("total")}</span><b>${tot.toFixed(2)} ${t("ha")}</b></div></div>
+ <div class="main"><div><div id="map"></div><p class="small">${t("hint")}</p></div>
+ <div><div class="card" id="form" style="display:none;margin-bottom:12px">
+  <label>${t("fname")}<input id="fnm" maxlength="120"></label><label>${t("crop")}<input id="fcr" maxlength="80"></label><label>${t("region")}<input id="frg" maxlength="120"></label>
+  <div class="small" id="far"></div><div class="err" id="fer"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="fs">${t("save")}</button><button class="btn alt" id="fc">${t("cancel")}</button></div></div>
+  <div class="card"><h3 style="margin-top:0">${t("fields")}</h3>
+  ${fields.length?fields.map(f=>`<div class="row"><div><b>${esc(f.name)}</b><div class="small">${esc(f.crop||"")} ${esc(f.region||"")} · ${Number(f.area_ha).toFixed(2)} ${t("ha")}</div></div>
+  <div style="display:flex;gap:4px"><button class="btn alt" data-z="${f.id}">⌖</button><button class="btn alt" data-e="${f.id}">✎</button><button class="btn red" data-d="${f.id}">✕</button></div></div>`).join(""):`<p class="small">${t("empty")}</p>`}
+  <div class="note" style="margin-top:12px">${t("ndvi")}</div></div></div></div>`;
+ $("lang").onchange=e=>setLang(e.target.value);
+ $("lo").onclick=()=>sb.auth.signOut();
+ initMap();
+ document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{const l=shown[b.dataset.z];if(l)map.fitBounds(l.getBounds())});
+ document.querySelectorAll("[data-e]").forEach(b=>b.onclick=async()=>{const f=fields.find(x=>x.id===b.dataset.e);const n=prompt(t("edit"),f.name);if(n&&n.trim()){const r=await sb.from("fields").update({name:n.trim().slice(0,120)}).eq("id",f.id);if(r.error)alert(r.error.message);else{await loadAll();renderApp()}}});
+ document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{if(!confirm(t("sure")))return;const r=await sb.from("fields").delete().eq("id",b.dataset.d);if(r.error)alert(r.error.message);else{await loadAll();renderApp()}});
+ $("fc").onclick=()=>{if(drawn){map.removeLayer(drawn);drawn=null}$("form").style.display="none"};
+ $("fs").onclick=saveField;
+}
+function initMap(){
+ if(map){map.remove()}shown={};drawn=null;
+ map=L.map("map").setView([41.3,64.5],6);
+ const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+ const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Esri World Imagery"});
+ L.control.layers({"Xarita / Карта":osm,"Sun’iy yo‘ldosh / Спутник":sat}).addTo(map);
+ const group=new L.FeatureGroup().addTo(map);
+ fields.forEach(f=>{const l=L.geoJSON(f.boundary,{style:{color:"#245B46",weight:2,fillColor:"#92704E",fillOpacity:.3}}).bindPopup(`<b>${esc(f.name)}</b><br>${Number(f.area_ha).toFixed(2)} ${t("ha")}<br>${Number(f.center_lat).toFixed(5)}, ${Number(f.center_lng).toFixed(5)}`).addTo(map);shown[f.id]=l;group.addLayer(l)});
+ if(fields.length)map.fitBounds(group.getBounds());
+ map.addControl(new L.Control.Draw({draw:{polygon:{allowIntersection:false,shapeOptions:{color:"#D9A441"}},polyline:false,rectangle:false,circle:false,marker:false,circlemarker:false},edit:false}));
+ map.on(L.Draw.Event.CREATED,e=>{
+  if(drawn)map.removeLayer(drawn);drawn=e.layer.addTo(map);
+  const ha=L.GeometryUtil.geodesicArea(drawn.getLatLngs()[0])/10000;
+  drawn._ha=ha;$("far").textContent=t("area")+": "+ha.toFixed(2)+" "+t("ha");$("form").style.display="block";$("fnm").focus();
+ });
+}
+async function saveField(){
+ const name=$("fnm").value.trim();
+ if(!name||!drawn){$("fer").textContent=t("need");return}
+ const gj=drawn.toGeoJSON();const c=drawn.getBounds().getCenter();
+ $("fs").disabled=true;
+ const r=await sb.from("fields").insert({name:name.slice(0,120),crop:$("fcr").value.trim().slice(0,80)||null,region:$("frg").value.trim().slice(0,120)||null,boundary:gj.geometry,area_ha:Math.max(drawn._ha,0.0001),center_lat:c.lat,center_lng:c.lng});
+ $("fs").disabled=false;
+ if(r.error){$("fer").textContent=r.error.message.includes("FREE_PLAN_FIELD_LIMIT")?t("limit"):r.error.message;return}
+ await loadAll();renderApp();
+}
+function render(){user?renderApp():renderAuth()}
+async function boot(){
+ $("app").innerHTML=`<div class="auth"><p class="small">${t("loading")}</p></div>`;
+ const {data}=await sb.auth.getSession();
+ if(data.session){user=data.session.user;await loadAll()}
+ render();
+ sb.auth.onAuthStateChange(async(ev,s)=>{
+  const u=s?.user||null;
+  if(ev==="SIGNED_IN"&&u&&!user){user=u;await loadAll();render()}
+  if(ev==="SIGNED_OUT"){user=null;profile=null;fields=[];render()}
+ });
+}
+boot();
+</script></body></html>
